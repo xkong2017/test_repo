@@ -1,0 +1,7 @@
+data/*.db
+logs/*.log*
+reports/report_*.md
+reports/report_*.html
+__pycache__/
+*.pyc
+.venv/
