@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeLearn AI — Local Coding Study App</title>
+
+  <!-- CodeMirror 6 ES module imports via esm.sh -->
+  <script type="importmap">
+  {
+    "imports": {
+      "codemirror": "https://esm.sh/codemirror@6.0.1?bundle",
+      "@codemirror/state": "https://esm.sh/@codemirror/state@6.4.1",
+      "@codemirror/view": "https://esm.sh/@codemirror/view@6.26.3?bundle",
+      "@codemirror/lang-python": "https://esm.sh/@codemirror/lang-python@6.1.6?bundle",
+      "@codemirror/lang-javascript": "https://esm.sh/@codemirror/lang-javascript@6.2.2?bundle",
+      "@codemirror/theme-one-dark": "https://esm.sh/@codemirror/theme-one-dark@6.1.2?bundle"
+    }
+  }
+  </script>
+
+  <!-- D3.js via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════════════════════════════════════ HEADER ═════ -->
+  <header id="header">
+    <div class="logo">🧠 CodeLearn AI</div>
+
+    <div class="search-group">
+      <!-- LeetCode loader -->
+      <input type="number" id="lc-input" class="lc-input" placeholder="LC #" min="1" max="9999">
+      <button id="btn-load-lc" class="header-btn primary">Load</button>
+
+      <!-- PDF upload -->
+      <label class="header-btn" style="cursor:pointer">
+        📄 PDF
+        <input type="file" id="pdf-input" accept=".pdf" style="display:none">
+      </label>
+
+      <!-- Custom problem -->
+      <button id="btn-add-custom" class="header-btn">✏️ Custom</button>
+    </div>
+
+    <!-- Add to review / global actions -->
+    <button id="btn-add-review" class="header-btn">📌 Add to Review</button>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════════ SIDEBAR ════ -->
+  <aside id="sidebar">
+
+    <!-- Review Queue -->
+    <div class="sidebar-section">
+      <h3>📅 Due Today <span id="review-badge" class="badge" style="display:none">0</span></h3>
+      <div id="review-list"></div>
+    </div>
+
+    <!-- Problem List -->
+    <div class="sidebar-section" style="flex:1;overflow:hidden;display:flex;flex-direction:column;padding-bottom:0">
+      <h3>📚 Problems</h3>
+      <div id="sidebar-problem-list" class="sidebar-problems"></div>
+    </div>
+
+    <!-- Footer actions -->
+    <div class="sidebar-footer">
+      <button id="btn-patterns" class="btn-full accent">🎯 Pattern Library</button>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════════════════ MAIN PANEL ═ -->
+  <main id="main-panel">
+
+    <!-- Main Tabs -->
+    <div class="tab-bar">
+      <button class="tab-btn main-tab active" data-tab="problem">Problem</button>
+      <button class="tab-btn main-tab" data-tab="visualization">Visualization</button>
+    </div>
+
+    <!-- ── Problem Tab ─────────────────────────────────────────────────────── -->
+    <div class="tab-content active main-tab-content" data-tab="problem" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+
+      <!-- Action bar (visible only when a problem is loaded) -->
+      <div class="action-bar" id="problem-action-bar">
+        <button id="btn-explain" class="action-btn blue">📖 Explain</button>
+        <button id="btn-pattern" class="action-btn purple">🎯 Pattern</button>
+        <button id="btn-hint" class="action-btn yellow">💡 Hint</button>
+        <button id="btn-review-code" class="action-btn green">🔍 Review Code</button>
+        <button id="btn-visualize" class="action-btn" style="border-color:#3a2a5a;color:#b48eff;background:#261a42">📊 Visualize</button>
+        <button id="btn-log-error" class="action-btn red">⚠️ Log Error</button>
+      </div>
+
+      <!-- Problem content -->
+      <div id="problem-scroll">
+        <!-- Empty state -->
+        <div id="empty-state" class="empty-state">
+          <div class="icon">🧠</div>
+          <h2>CodeLearn AI</h2>
+          <p>Load a LeetCode problem, upload a PDF, or add a custom problem to get started.</p>
+          <br>
+          <p style="font-size:12px;color:var(--text-muted)">
+            Powered by Ollama · Local LLM · Spaced Repetition
+          </p>
+        </div>
+
+        <!-- Problem header (hidden until problem loaded) -->
+        <div id="problem-header" style="display:none">
+          <div id="problem-title-bar">
+            <h1 id="problem-title"></h1>
+            <div class="meta">
+              <span id="problem-difficulty" class="diff-badge diff-unknown"></span>
+              <span id="problem-source" style="color:var(--text-muted);font-size:12px"></span>
+            </div>
+            <div id="problem-tags" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div id="problem-content"></div>
+      </div>
+    </div>
+
+    <!-- ── Visualization Tab ──────────────────────────────────────────────── -->
+    <div class="tab-content main-tab-content" data-tab="visualization" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+      <div id="viz-panel">
+        <div id="viz-controls">
+          <select id="viz-type">
+            <option value="array">Array / Two Pointers</option>
+            <option value="tree">Binary Tree</option>
+            <option value="graph">Graph</option>
+            <option value="linkedlist">Linked List</option>
+            <option value="stack">Stack</option>
+            <option value="queue">Queue</option>
+            <option value="matrix">Matrix</option>
+          </select>
+          <input id="viz-input" type="text" placeholder="e.g. [1,2,3,4,5]  or  0-1,1-2,2-0  or  [[0,1],[1,0]]">
+          <button id="btn-viz-render" class="action-btn blue" style="flex-shrink:0">Render</button>
+          <button id="btn-viz-prev" class="action-btn" style="flex-shrink:0">◀ Prev</button>
+          <button id="btn-viz-next" class="action-btn" style="flex-shrink:0">Next ▶</button>
+          <span id="viz-step-info" style="color:var(--text-muted);font-size:12px;white-space:nowrap">Step —</span>
+        </div>
+        <div id="viz-description">Use 📊 Visualize in the AI Chat to auto-generate steps, or enter data above and click Render.</div>
+        <div id="viz-canvas"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════════ AI PANEL ═══ -->
+  <aside id="ai-panel">
+
+    <!-- AI Panel Tabs -->
+    <div class="tab-bar">
+      <button class="tab-btn ai-tab active" data-tab="editor">Editor</button>
+      <button class="tab-btn ai-tab" data-tab="chat">AI Chat</button>
+      <button class="tab-btn ai-tab" data-tab="notes">Notes</button>
+    </div>
+
+    <!-- ── Code Editor Tab ─────────────────────────────────────────────────── -->
+    <div class="tab-content active ai-tab-content" data-tab="editor" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+      <div id="editor-panel">
+        <div id="editor-toolbar">
+          <select id="lang-select">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="java">Java</option>
+            <option value="cpp">C++</option>
+          </select>
+          <div style="flex:1"></div>
+          <button class="action-btn green" style="font-size:11px" onclick="
+            window.dispatchEvent(new CustomEvent('llm-action', {detail:{action:'review'}}));
+            document.querySelector('[data-tab=chat].ai-tab').click();
+          ">🔍 AI Review</button>
+        </div>
+        <div id="code-editor"></div>
+      </div>
+    </div>
+
+    <!-- ── AI Chat Tab ─────────────────────────────────────────────────────── -->
+    <div class="tab-content ai-tab-content" data-tab="chat" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+      <div id="chat-messages"></div>
+      <div id="chat-input-area">
+        <div id="chat-quick-actions">
+          <button class="quick-btn" data-action="explain">📖 Explain</button>
+          <button class="quick-btn" data-action="pattern">🎯 Pattern</button>
+          <button class="quick-btn" data-action="hint">💡 Hint</button>
+          <button class="quick-btn" data-action="review">🔍 Review</button>
+          <button class="quick-btn" data-action="visualize">📊 Viz</button>
+        </div>
+        <div id="chat-input-row">
+          <textarea id="chat-textarea" rows="2" placeholder="Ask anything about the problem..."></textarea>
+          <button id="btn-chat-send" class="action-btn blue" style="height:38px;align-self:flex-end;flex-shrink:0">Send</button>
+        </div>
+        <div id="chat-settings">
+          <select id="model-select">
+            <option value="llama3.2">llama3.2</option>
+            <option value="codellama">codellama</option>
+            <option value="mistral">mistral</option>
+            <option value="deepseek-coder">deepseek-coder</option>
+          </select>
+          <span id="ollama-status" class="err" title="Checking...">○ Checking</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Notes Tab ──────────────────────────────────────────────────────── -->
+    <div class="tab-content ai-tab-content" data-tab="notes" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+      <div id="notes-panel">
+        <textarea id="notes-textarea"
+          placeholder="Notes for this problem...&#10;&#10;• Key insight:&#10;• Approach:&#10;• Edge cases to remember:&#10;• Complexity: O(?) time, O(?) space&#10;• Pattern used:"></textarea>
+        <div id="error-log-section">
+          <h3>Error Log</h3>
+          <div id="error-log-list"></div>
+        </div>
+      </div>
+      <div id="notes-footer">
+        <button id="btn-save-notes" class="btn-full accent">💾 Save Notes</button>
+      </div>
+    </div>
+  </aside>
+
+</div><!-- /#app -->
+
+<!-- ════════════════════════════════════════════════════════════ MODALS ═══════ -->
+
+<!-- Pattern Library Modal -->
+<div id="patterns-modal" class="modal-overlay">
+  <div class="modal-box" style="max-width:900px">
+    <div class="modal-header">
+      <h2>🎯 Pattern Library</h2>
+      <button id="btn-close-patterns" class="modal-close">×</button>
+    </div>
+    <div class="modal-body" style="padding:0;display:flex;overflow:hidden">
+      <div id="pattern-nav"></div>
+      <div id="pattern-detail" style="flex:1;padding:20px;overflow-y:auto">
+        <p style="color:var(--text-muted)">Select a pattern from the left</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Problem Modal -->
+<div id="custom-modal" class="modal-overlay">
+  <div class="modal-box" style="max-width:560px">
+    <div class="modal-header">
+      <h2>✏️ Add Custom Problem</h2>
+      <button id="btn-cancel-custom" class="modal-close">×</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px">
+      <input id="custom-title-input" type="text" class="txt-input" placeholder="Problem title" style="width:100%;padding:8px 12px">
+      <select id="custom-diff-select" style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);padding:8px 12px;font-size:13px;outline:none">
+        <option value="Easy">Easy</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="Hard">Hard</option>
+        <option value="Unknown">Unknown</option>
+      </select>
+      <textarea id="custom-desc-input" rows="10"
+        placeholder="Paste the problem description here..."
+        style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);padding:10px 12px;font-size:13px;resize:vertical;outline:none;font-family:inherit"></textarea>
+      <div style="display:flex;gap:8px">
+        <button id="btn-submit-custom" class="btn-full accent">Add Problem</button>
+        <button id="btn-cancel-custom2" class="btn-full" onclick="document.getElementById('custom-modal').classList.remove('open')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Error Log Modal -->
+<div id="error-modal" class="modal-overlay">
+  <div class="modal-box" style="max-width:460px">
+    <div class="modal-header">
+      <h2>⚠️ Log Error</h2>
+      <button id="btn-cancel-error" class="modal-close">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px">
+        Logging errors helps track your weak spots for focused review.
+      </p>
+      <select id="error-type-select" style="width:100%;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);padding:8px 12px;font-size:13px;outline:none;margin-bottom:10px">
+        <option value="wrong_answer">Wrong Answer</option>
+        <option value="tle">Time Limit Exceeded (Wrong Complexity)</option>
+        <option value="runtime">Runtime Error (Edge Case)</option>
+        <option value="logic">Logic Error</option>
+        <option value="off_by_one">Off-by-One</option>
+        <option value="wrong_pattern">Used Wrong Pattern</option>
+      </select>
+      <textarea id="error-desc-input" rows="4"
+        placeholder="Describe the mistake and what you learned..."
+        style="width:100%;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);padding:8px 12px;font-size:13px;resize:vertical;outline:none;font-family:inherit;margin-bottom:12px"></textarea>
+      <div style="display:flex;gap:8px">
+        <button id="btn-submit-error" class="btn-full" style="background:#3a1010;border:1px solid #5a2222;color:var(--danger)">Log Error</button>
+        <button id="btn-cancel-error2" class="btn-full" onclick="document.getElementById('error-modal').classList.remove('open')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Quality Modal -->
+<div id="review-modal" class="modal-overlay">
+  <div class="modal-box" style="max-width:440px">
+    <div class="modal-header">
+      <h2>📅 Rate Your Recall</h2>
+      <button id="btn-cancel-review" class="modal-close">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="review-problem-title" style="color:var(--accent);font-weight:600;margin-bottom:4px"></p>
+      <p style="color:var(--text-secondary);font-size:13px;margin-bottom:16px">
+        How well did you recall this problem and its solution?
+      </p>
+      <div class="quality-grid" id="review-quality-grid"></div>
+      <button id="btn-cancel-review" class="btn-full" style="margin-top:4px">Skip</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<!-- Main application module -->
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
