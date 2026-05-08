@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kids Activities RTP – Weekly Digest</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f7fb;font-family:Arial,Helvetica,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f7fb;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="620" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+
+          <!-- Header -->
+          <tr>
+            <td style="background:#2563eb;padding:28px 40px;">
+              <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:-0.3px;">
+                Kids Activities <span style="color:#93c5fd;">RTP</span>
+              </h1>
+              <p style="margin:8px 0 0;color:#bfdbfe;font-size:14px;">
+                Weekly Digest &bull; {{ activity_count }} new activit{{ 'y' if activity_count == 1 else 'ies' }} near Research Triangle Park, NC
+              </p>
+            </td>
+          </tr>
+
+          <!-- Greeting -->
+          <tr>
+            <td style="padding:28px 40px 8px;">
+              <p style="margin:0;color:#475569;font-size:15px;line-height:1.6;">
+                Hi{% if name %} {{ name }}{% endif %},<br><br>
+                Here are the latest kids activities in the RTP area that match your interests.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Activities by category -->
+          {% for category, items in grouped.items() %}
+          <tr>
+            <td style="padding:20px 40px 0;">
+              <!-- Category header -->
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="background:#eff6ff;border-left:4px solid #2563eb;border-radius:0 4px 4px 0;padding:10px 16px;">
+                    <span style="color:#1d4ed8;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">
+                      {{ category_icons[category] }} {{ category }}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          {% for activity in items %}
+          <tr>
+            <td style="padding:12px 40px 0;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:6px;overflow:hidden;">
+                <tr>
+                  <td style="padding:16px 20px;">
+
+                    <!-- Title + optional link -->
+                    <p style="margin:0 0 6px;">
+                      {% if activity.url %}
+                      <a href="{{ activity.url }}"
+                         style="color:#1e293b;font-size:16px;font-weight:700;text-decoration:none;">
+                        {{ activity.title }}
+                      </a>
+                      {% else %}
+                      <span style="color:#1e293b;font-size:16px;font-weight:700;">{{ activity.title }}</span>
+                      {% endif %}
+                      {% if activity.subcategory %}
+                      <span style="margin-left:8px;background:#dbeafe;color:#1d4ed8;font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600;">
+                        {{ activity.subcategory }}
+                      </span>
+                      {% endif %}
+                    </p>
+
+                    <!-- Meta row -->
+                    <table cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
+                      <tr>
+                        {% if activity.location %}
+                        <td style="padding-right:14px;">
+                          <span style="color:#64748b;font-size:12px;">📍 {{ activity.location }}</span>
+                        </td>
+                        {% endif %}
+                        {% if activity.age_min is not none or activity.age_max is not none %}
+                        <td style="padding-right:14px;">
+                          <span style="color:#64748b;font-size:12px;">
+                            👶
+                            {% if activity.age_min is not none and activity.age_max is not none %}
+                              Ages {{ activity.age_min }}–{{ activity.age_max }}
+                            {% elif activity.age_min is not none %}
+                              Ages {{ activity.age_min }}+
+                            {% else %}
+                              Up to age {{ activity.age_max }}
+                            {% endif %}
+                          </span>
+                        </td>
+                        {% endif %}
+                        {% if activity.price %}
+                        <td style="padding-right:14px;">
+                          <span style="color:#64748b;font-size:12px;">💰 {{ activity.price }}</span>
+                        </td>
+                        {% endif %}
+                        {% if activity.schedule %}
+                        <td>
+                          <span style="color:#64748b;font-size:12px;">🗓 {{ activity.schedule }}</span>
+                        </td>
+                        {% endif %}
+                      </tr>
+                    </table>
+
+                    <!-- Description -->
+                    {% if activity.description %}
+                    <p style="margin:0;color:#475569;font-size:13px;line-height:1.5;">
+                      {{ activity.description }}
+                    </p>
+                    {% endif %}
+
+                    <!-- Phone -->
+                    {% if activity.phone %}
+                    <p style="margin:8px 0 0;color:#94a3b8;font-size:12px;">
+                      📞 {{ activity.phone }}
+                    </p>
+                    {% endif %}
+
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {% endfor %}
+          {% endfor %}
+
+          <!-- Spacer -->
+          <tr><td style="height:24px;"></td></tr>
+
+          <!-- Browse all CTA -->
+          <tr>
+            <td style="padding:0 40px 32px;text-align:center;">
+              <table cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td style="background:#2563eb;border-radius:6px;">
+                    <a href="{{ browse_url }}"
+                       style="display:inline-block;padding:12px 28px;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">
+                      Browse All Activities
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 40px;text-align:center;">
+              <p style="margin:0;color:#94a3b8;font-size:12px;line-height:1.8;">
+                Kids Activities RTP &bull; Research Triangle Park, NC<br>
+                You're receiving this because you subscribed with: <strong>{{ contact }}</strong><br>
+                <a href="{{ unsubscribe_url }}" style="color:#94a3b8;">Unsubscribe</a>
+                &nbsp;&bull;&nbsp;
+                <a href="{{ browse_url }}" style="color:#94a3b8;">Browse Activities</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
