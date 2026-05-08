@@ -1,0 +1,154 @@
+# ============================================================
+# iOS App Research Pipeline - Configuration
+# ============================================================
+
+# --- Local vLLM Server ---
+llm:
+  base_url: "http://localhost:8000/v1"
+  model: "Qwen/Qwen2.5-72B-Instruct"   # change to your loaded model
+  api_key: "not-needed"                  # vLLM ignores this
+  max_tokens: 4096
+  temperature: 0.1
+  timeout: 120                           # seconds per LLM call
+  max_concurrent_calls: 3               # limit parallel LLM requests
+
+# --- Data Sources ---
+sources:
+
+  reddit:
+    enabled: true
+    # Public JSON API, no credentials required.
+    # Set client_id/secret/user_agent to use PRAW for higher rate limits.
+    use_praw: false
+    praw:
+      client_id: ""
+      client_secret: ""
+      user_agent: "ios_research_bot/1.0"
+    subreddits:
+      - apple
+      - iphone
+      - ios
+      - productivity
+      - apps
+      - SomebodyMakeThis
+      - AppIdeas
+      - nocode
+      - startups
+      - Entrepreneur
+      - smallbusiness
+      - personalfinance
+      - loseit
+      - running
+      - meditation
+      - sleep
+      - anxiety
+      - mealplanning
+      - freelance
+      - digitalnomad
+    search_terms:
+      - "I wish there was an app"
+      - "need an app that"
+      - "why is there no app"
+      - "can't find an app"
+      - "no good app for"
+      - "the app sucks"
+      - "this app is terrible"
+      - "looking for an iPhone app"
+      - "does anyone know an app"
+      - "frustrating that there's no"
+    posts_per_subreddit: 100
+    include_comments: true
+    comments_per_post: 20
+
+  hackernews:
+    enabled: true
+    search_terms:
+      - "iOS app"
+      - "iPhone app"
+      - "need an app"
+      - "mobile app idea"
+      - "Apple Watch app"
+      - "app store"
+      - "wish there was"
+    story_types:
+      - "ask_hn"
+      - "show_hn"
+      - "story"
+    results_per_query: 100
+
+  appstore:
+    enabled: true
+    country: "us"
+    # iTunes genre IDs for iOS apps
+    categories:
+      - {id: 6018, name: "Books"}
+      - {id: 6000, name: "Business"}
+      - {id: 6017, name: "Education"}
+      - {id: 6016, name: "Finance"}
+      - {id: 6023, name: "Food & Drink"}
+      - {id: 6014, name: "Games"}
+      - {id: 6015, name: "Health & Fitness"}
+      - {id: 6024, name: "Lifestyle"}
+      - {id: 6011, name: "Music"}
+      - {id: 6010, name: "Navigation"}
+      - {id: 6009, name: "News"}
+      - {id: 6013, name: "Photo & Video"}
+      - {id: 6012, name: "Productivity"}
+      - {id: 6021, name: "Shopping"}
+      - {id: 6007, name: "Social Networking"}
+      - {id: 6004, name: "Sports"}
+      - {id: 6003, name: "Travel"}
+      - {id: 6002, name: "Utilities"}
+      - {id: 6005, name: "Weather"}
+    top_apps_per_category: 50        # crawl top N free + paid
+    reviews_per_app: 50              # pull up to N reviews per app
+    min_rating_to_analyze: 1.0      # capture all ratings
+    max_rating_to_review: 3.5       # focus review analysis on low-rated apps
+
+  producthunt:
+    enabled: true
+    api_token: ""                    # leave empty to use public RSS
+    days_back: 7                    # posts from last N days
+    min_upvotes: 50                 # skip low-signal posts
+    topics:
+      - "iPhone"
+      - "iOS"
+      - "Productivity"
+      - "Health"
+      - "Finance"
+      - "Education"
+
+  trends:
+    enabled: true
+    geo: "US"
+    timeframe: "today 3-m"          # pytrends timeframe string
+    seed_keywords:
+      - "best app for"
+      - "iPhone app"
+      - "iOS app"
+      - "app that"
+      - "no app for"
+    related_queries_limit: 20
+
+# --- Pipeline Scheduling ---
+pipeline:
+  run_time: "06:00"                 # daily run time (HH:MM local time)
+  output_dir: "./reports"
+  db_path: "./data/research.db"
+  max_raw_items_per_run: 5000      # cap on items processed per day
+  skip_sources_on_error: true      # continue if one source fails
+
+# --- Analysis Settings ---
+analysis:
+  min_pain_point_mentions: 2       # ignore one-off mentions
+  opportunity_score_threshold: 5.5 # min score to appear in report
+  max_opportunities_in_report: 25
+  cluster_similarity_threshold: 0.7  # cosine sim for dedup clustering
+  batch_size: 20                   # items per LLM batch call
+
+# --- Logging ---
+logging:
+  level: "INFO"
+  file: "./logs/pipeline.log"
+  max_bytes: 10485760              # 10 MB
+  backup_count: 5
